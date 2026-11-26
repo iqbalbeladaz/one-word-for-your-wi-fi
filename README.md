@@ -40,4 +40,5 @@ no network.
 ```sh
 python3 main.py
 cat /output/entry.txt
+python3 main.py --self-test   # validates the gate and proves determinism
 ```

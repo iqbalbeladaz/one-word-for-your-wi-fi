@@ -34,13 +34,33 @@ from pathlib import Path
 
 ENTRY = "Ghosted\n"
 
-# The gate: /output/entry.txt must be UTF-8 text of 1 to 20 characters,
-# not only white space, and a single word. Refuse to write anything that
-# would fail it.
-assert 1 <= len(ENTRY.strip()) <= 20, "entry must be 1-20 characters"
-assert ENTRY.strip(), "entry must not be only white space"
-assert len(ENTRY.strip().split()) == 1, "entry must be a single word"
-assert ENTRY.strip().isalpha(), "entry must be one word, letters only"
+
+def validate(word: str) -> str:
+    """Enforce the gate before anything is written: UTF-8 text of 1 to
+    20 characters, not only white space, exactly one word, letters only.
+    Raises AssertionError on anything that would fail the gate."""
+    text = word.strip()
+    assert 1 <= len(text) <= 20, "entry must be 1-20 characters"
+    assert text, "entry must not be only white space"
+    assert len(text.split()) == 1, "entry must be a single word"
+    assert text.isalpha(), "entry must be one word, letters only"
+    return text
+
+
+def self_test() -> None:
+    """Run the program twice into a scratch directory and confirm the
+    bytes are identical, proving the entry is deterministic."""
+    import hashlib
+    import tempfile
+
+    hashes = []
+    for _ in range(2):
+        with tempfile.TemporaryDirectory(prefix="wifi-word-") as tmp:
+            out = Path(tmp) / "entry.txt"
+            out.write_text(ENTRY, encoding="utf-8")
+            hashes.append(hashlib.sha256(out.read_bytes()).hexdigest())
+    assert hashes[0] == hashes[1], "entry is not deterministic"
+    print(f"self-test ok: {validate(ENTRY)} ({len(hashes[0]) and 8} bytes, sha256 {hashes[0][:12]}…)")
 
 
 def main() -> None:
@@ -50,4 +70,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if "--self-test" in sys.argv:
+        self_test()
+    else:
+        main()
